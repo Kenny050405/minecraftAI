@@ -174,32 +174,56 @@ InferenceResponse QwenClient::chatCompletion(const std::vector<ChatMessage>& mes
     }
 
     std::string url = config_.base_url + "/chat/completions";
-    std::string body_str = payload.dump();
+    auto runPost = [&](const nlohmann::json& req_json, std::string& out_body, long& out_http) -> CURLcode {
+        out_body.clear();
+        out_http = 0;
+        CURL* handle = curl_easy_init();
+        if (!handle) return CURLE_FAILED_INIT;
+
+        std::string body_str = req_json.dump();
+        struct curl_slist* headers = nullptr;
+        headers = curl_slist_append(headers, "Content-Type: application/json");
+        const char* env_key = std::getenv(config_.api_key_env.c_str());
+        std::string auth_header = std::string("Authorization: Bearer ") + (env_key && env_key[0] != '\0' ? env_key : "EMPTY");
+        headers = curl_slist_append(headers, auth_header.c_str());
+        if (config_.base_url.find("openrouter.ai") != std::string::npos) {
+            headers = curl_slist_append(headers, "X-Title: MinecraftLLM");
+        }
+
+        curl_easy_setopt(handle, CURLOPT_URL, url.c_str());
+        curl_easy_setopt(handle, CURLOPT_HTTPHEADER, headers);
+        curl_easy_setopt(handle, CURLOPT_POSTFIELDS, body_str.c_str());
+        curl_easy_setopt(handle, CURLOPT_POSTFIELDSIZE, static_cast<long>(body_str.size()));
+        curl_easy_setopt(handle, CURLOPT_WRITEFUNCTION, curlWriteCallback);
+        curl_easy_setopt(handle, CURLOPT_WRITEDATA, &out_body);
+        curl_easy_setopt(handle, CURLOPT_CONNECTTIMEOUT_MS, 8000L);
+        curl_easy_setopt(handle, CURLOPT_TIMEOUT_MS, static_cast<long>(config_.timeout_ms));
+        curl_easy_setopt(handle, CURLOPT_NOPROGRESS, 0L);
+        curl_easy_setopt(handle, CURLOPT_XFERINFOFUNCTION, curlProgressCallback);
+        curl_easy_setopt(handle, CURLOPT_XFERINFODATA, const_cast<CancellationToken*>(&cancel));
+
+        CURLcode rc = curl_easy_perform(handle);
+        curl_easy_getinfo(handle, CURLINFO_RESPONSE_CODE, &out_http);
+        curl_slist_free_all(headers);
+        curl_easy_cleanup(handle);
+        return rc;
+    };
+
+    curl_easy_cleanup(curl); // handle managed inside runPost
     std::string response_body;
-
-    struct curl_slist* headers = nullptr;
-    headers = curl_slist_append(headers, "Content-Type: application/json");
-    const char* env_key = std::getenv(config_.api_key_env.c_str());
-    std::string auth_header = std::string("Authorization: Bearer ") + (env_key ? env_key : "EMPTY");
-    headers = curl_slist_append(headers, auth_header.c_str());
-
-    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body_str.c_str());
-    curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, static_cast<long>(body_str.size()));
-    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, curlWriteCallback);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response_body);
-    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, 2000L);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, static_cast<long>(config_.timeout_ms));
-    curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
-    curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, curlProgressCallback);
-    curl_easy_setopt(curl, CURLOPT_XFERINFODATA, const_cast<CancellationToken*>(&cancel));
-
-    CURLcode res = curl_easy_perform(curl);
     long http_code = 0;
-    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
-    curl_slist_free_all(headers);
-    curl_easy_cleanup(curl);
+    CURLcode res = runPost(payload, response_body, http_code);
+
+    // Some hosted OpenAI-compatible gateways (e.g. OpenRouter / HF Inference Providers) reject vLLM-only fields.
+    if (res == CURLE_OK && (http_code == 400 || http_code == 422) &&
+        (payload.contains("chat_template_kwargs") || payload.contains("top_k"))) {
+        nlohmann::json compat_payload = payload;
+        compat_payload.erase("chat_template_kwargs");
+        compat_payload.erase("top_k");
+        if (TextOnlyGuard::validateRequestPayload(compat_payload).valid) {
+            res = runPost(compat_payload, response_body, http_code);
+        }
+    }
 
     resp.latency_ms = nowEpochMs() - t0;
 

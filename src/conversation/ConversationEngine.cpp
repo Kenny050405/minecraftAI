@@ -222,6 +222,9 @@ ConversationTurnResult ConversationEngine::handleMessage(const std::string& user
     } else {
         out.used_live_qwen = false;
         out.reply = buildGroundedOfflineReply(out.intent, user_message, kb_context, shared_hits);
+        if (llm_resp.server_reachable && !llm_resp.error.empty()) {
+            out.reply += "\n[Endpoint detail: " + llm_resp.error + "]";
+        }
     }
 
     private_store_.appendChatTurn("assistant", out.reply);

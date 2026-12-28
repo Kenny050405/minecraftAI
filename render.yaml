@@ -9,5 +9,7 @@ services:
         value: "10000"
       - key: LLM_BASE_URL
         sync: false
+      - key: LLM_MODEL_ID
+        sync: false
       - key: MINECRAFT_LLM_API_KEY
         sync: false

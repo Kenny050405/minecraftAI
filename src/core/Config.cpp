@@ -1,5 +1,7 @@
 #include "core/Config.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -123,6 +125,15 @@ SystemConfig ConfigLoader::loadFromDirectory(const std::string& config_dir) {
     if (const char* env_url = std::getenv("LLM_BASE_URL"); env_url && env_url[0] != '\0') {
         cfg.model.base_url = env_url;
     }
+    while (!cfg.model.base_url.empty() && cfg.model.base_url.back() == '/') {
+        cfg.model.base_url.pop_back();
+    }
+    if (const char* env_model = std::getenv("LLM_MODEL_ID"); env_model && env_model[0] != '\0') {
+        cfg.model.model_id = env_model;
+        cfg.model.chat_mode.model_name = env_model;
+        cfg.model.minecraft_mode.model_name = env_model;
+        cfg.model.hybrid_mode.model_name = env_model;
+    }
     if (const char* env_pg = std::getenv("CENTRAL_POSTGRES_DSN"); env_pg && env_pg[0] != '\0') {
         cfg.memory.central_postgres_dsn = env_pg;
         cfg.memory.cross_installation_sync_available = true;
@@ -136,7 +147,10 @@ void ConfigLoader::validateStrictInvariants(const SystemConfig& cfg) {
     if (!cfg.model.text_only_enforced || cfg.model.allow_vision_inputs || cfg.model.allow_image_generation) {
         throw std::invalid_argument("Product invariant violated: MinecraftLLM must operate strictly in text-only mode with vision and image generation disabled.");
     }
-    if (cfg.model.model_id.find("Qwen3.5-9B") == std::string::npos) {
+    std::string lower_model = cfg.model.model_id;
+    std::transform(lower_model.begin(), lower_model.end(), lower_model.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (lower_model.find("qwen3.5-9b") == std::string::npos) {
         throw std::invalid_argument("Product invariant violated: Primary foundation model must remain Qwen3.5-9B (got: " + cfg.model.model_id + ").");
     }
     if (cfg.minecraft.allow_anticheat_bypass || !cfg.minecraft.respect_server_rules) {

@@ -617,6 +617,17 @@ void testRenderHttpWebServer() {
           "POST /api/chat answers Minecraft 1.21.4 question over HTTP JSON");
 
     server.stop();
+
+    // Verify case-insensitive LLM_MODEL_ID override (e.g. OpenRouter's 'qwen/qwen3.5-9b')
+    ::setenv("LLM_MODEL_ID", "qwen/qwen3.5-9b", 1);
+    ::setenv("LLM_BASE_URL", "https://openrouter.ai/api/v1/", 1);
+    auto env_cfg = ConfigLoader::loadFromDirectory("config");
+    ::unsetenv("LLM_MODEL_ID");
+    ::unsetenv("LLM_BASE_URL");
+    check(env_cfg.model.model_id == "qwen/qwen3.5-9b" &&
+          env_cfg.model.chat_mode.model_name == "qwen/qwen3.5-9b" &&
+          env_cfg.model.base_url == "https://openrouter.ai/api/v1",
+          "LLM_MODEL_ID and LLM_BASE_URL env overrides support hosted OpenRouter/HF endpoints cleanly");
 }
 
 } // namespace
