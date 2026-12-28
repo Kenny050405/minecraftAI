@@ -1,0 +1,17 @@
+{
+  "private_memory": {
+    "enabled": true,
+    "db_directory": "data/shared_knowledge/private_users",
+    "never_export_to_global": true
+  },
+  "shared_knowledge": {
+    "local_sqlite_path": "data/shared_knowledge/global_minecraft_knowledge.db",
+    "central_postgres_dsn": "",
+    "cross_installation_sync_available": false,
+    "contribute_approved_knowledge_default": false,
+    "require_validation_before_promotion": true,
+    "min_confidence_for_retrieval": 0.65,
+    "strict_pii_rejection": true,
+    "strict_injection_rejection": true
+  }
+}

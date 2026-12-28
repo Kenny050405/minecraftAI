@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: minecraftllm
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: LLM_BASE_URL
+        sync: false
+      - key: MINECRAFT_LLM_API_KEY
+        sync: false

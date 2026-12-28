@@ -34,6 +34,7 @@ add_library(minecraft_llm_lib STATIC
     src/conversation/IntentClassifier.cpp
     src/conversation/ConversationEngine.cpp
     src/execution/TaskOrchestrator.cpp
+    src/ui/WebServer.cpp
 )
 
 target_include_directories(minecraft_llm_lib PUBLIC
