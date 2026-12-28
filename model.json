@@ -1,0 +1,58 @@
+{
+  "model_id": "Qwen/Qwen3.5-9B",
+  "text_only_enforced": true,
+  "allow_vision_inputs": false,
+  "allow_image_generation": false,
+  "architecture": {
+    "family": "qwen3_5",
+    "transformers_text_class": "Qwen3_5ForCausalLM",
+    "num_layers": 32,
+    "hybrid_layout": "8x(3x GatedDeltaNet + 1x GatedAttention)",
+    "hidden_size": 4096,
+    "intermediate_size": 12288,
+    "vocab_size": 248320,
+    "native_context_length": 262144
+  },
+  "runtime": {
+    "backend": "vllm_openai_compatible",
+    "base_url": "http://127.0.0.1:8000/v1",
+    "api_key_env": "MINECRAFT_LLM_API_KEY",
+    "timeout_ms": 30000,
+    "max_context_tokens": 32768,
+    "recommended_serve_commands": {
+      "vllm_text_only": "vllm serve Qwen/Qwen3.5-9B --port 8000 --tensor-parallel-size 1 --max-model-len 131072 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --language-model-only",
+      "llama_cpp_text_only": "llama-server -m models/base/Qwen3.5-9B-Q4_K_M.gguf --port 8000 -c 32768 --reasoning-format deepseek"
+    }
+  },
+  "routing": {
+    "chat_mode": {
+      "model_name": "Qwen/Qwen3.5-9B",
+      "enable_thinking": false,
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "presence_penalty": 1.5,
+      "max_tokens": 1024
+    },
+    "minecraft_mode": {
+      "model_name": "Qwen/Qwen3.5-9B",
+      "adapter_name": "minecraft-llm-lora-v1",
+      "use_merged_checkpoint_fallback": true,
+      "enable_thinking": true,
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20,
+      "presence_penalty": 0.0,
+      "max_tokens": 1536
+    },
+    "hybrid_mode": {
+      "model_name": "Qwen/Qwen3.5-9B",
+      "enable_thinking": false,
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "presence_penalty": 1.0,
+      "max_tokens": 1024
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "agent_name": "MinecraftLLM",
+  "tick_interval_ms": 50,
+  "max_skill_retries": 3,
+  "stuck_threshold_ticks": 8,
+  "default_reasoning_effort": "medium",
+  "max_observation_radius": 16,
+  "observation_stale_after_sec": 30,
+  "enable_event_driven_chat_updates": true,
+  "max_plan_steps": 64,
+  "safe_fall_distance": 3,
+  "survival_min_health": 8.0,
+  "survival_min_hunger": 10,
+  "state_checkpoint_file": "data/shared_knowledge/task_checkpoint.json"
+}

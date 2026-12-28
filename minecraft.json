@@ -1,0 +1,22 @@
+{
+  "minecraft_edition": "java",
+  "minecraft_version": "1.21.4",
+  "protocol_version": 769,
+  "connection_mode": "test_harness",
+  "supported_connection_modes": [
+    "tcp_bridge",
+    "mc_status_probe",
+    "botcraft",
+    "test_harness"
+  ],
+  "server": {
+    "host": "127.0.0.1",
+    "port": 25565,
+    "bridge_port": 25580,
+    "username": "MinecraftLLMBot",
+    "authorized_test_environment_only": true,
+    "respect_server_rules": true,
+    "allow_anticheat_bypass": false
+  },
+  "knowledge_data_path": "data/minecraft/mc_1_21_4_knowledge.json"
+}
