@@ -1,0 +1,49 @@
+# CMake & C++ build artifacts
+build/
+out/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.exe
+
+# Local runtime databases, private user memory & checkpoints (NEVER commit user data)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+data/shared_knowledge/*.db
+data/shared_knowledge/private_users/
+data/shared_knowledge/task_checkpoint.json
+
+# Large LLM weights, GGUF quants & LoRA checkpoints (keep out of Git; host on Hugging Face)
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+models/
+checkpoints/
+outputs/
+wandb/
+
+# Secrets & environment files
+.env
+.env.*
+*.key
+*.pem
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE & OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
